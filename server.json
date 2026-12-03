@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.pctablet505/porchlamp",
   "title": "Porchlamp",
-  "description": "Check open-source pull request responsiveness, black-hole status, and beginner suitability across 11,000 repositories.",
+  "description": "Check pull request reply speed, black-hole status, and newcomer fit across 11,000 OSS projects.",
   "version": "0.2.0",
   "repository": {
     "url": "https://github.com/pctablet505/porchlamp-check",
