@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.pctablet505/porchlamp",
+  "title": "Porchlamp",
+  "description": "Check open-source pull request responsiveness, black-hole status, and beginner suitability across 11,000 repositories.",
+  "version": "0.2.0",
+  "repository": {
+    "url": "https://github.com/pctablet505/porchlamp-check",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "porchlamp",
+      "version": "0.2.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

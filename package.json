@@ -1,0 +1,40 @@
+{
+  "name": "porchlamp",
+  "version": "0.2.0",
+  "description": "Will this open source project answer your pull request? CLI and MCP server for checking repository PR responsiveness across 11,000 projects.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "homepage": "https://porchlamp.org/",
+  "mcpName": "io.github.pctablet505/porchlamp",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pctablet505/porchlamp-check.git"
+  },
+  "keywords": [
+    "open-source",
+    "pull-request",
+    "contributing",
+    "first-contribution",
+    "good-first-issue",
+    "maintainers",
+    "github",
+    "mcp"
+  ],
+  "bin": {
+    "porchlamp": "bin/porchlamp.mjs",
+    "porchlamp-mcp": "bin/porchlamp-mcp.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "LICENSE",
+    "server.json"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test test/porchlamp.test.mjs"
+  }
+}
