@@ -85,6 +85,7 @@ function summarizeRecord(key, record) {
     fork: "is a fork and excluded from the rankings.",
     mirror: "is a mirror and excluded from the rankings.",
     "unrated: no_external_workflow": "has too little outside pull-request workflow to rank.",
+    "unrated: off_platform_routed": "reviews contributions off GitHub and is not ranked.",
     insufficient_evidence: "is unrated because measured evidence is below the coverage floor.",
   };
   const label = gate || unrated || "unrated";
