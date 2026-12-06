@@ -56,6 +56,120 @@ function replyText(hours) {
   return `${Math.round(hours / 24)} days`;
 }
 
+const NOT_RANKED_REASONS = {
+  archived: "is not ranked (archived).",
+  stale: "is not ranked (no recent human maintainer commits).",
+  unlicensed: "is not ranked (no OSI open-source license on record).",
+  non_software: "is not ranked (classified as non-software).",
+  fork: "is not ranked (fork of another repository).",
+  mirror: "is not ranked (mirror of another repository).",
+  no_external_workflow: "is not ranked (too little outside pull-request workflow).",
+  "unrated: no_external_workflow": "is not ranked (too little outside pull-request workflow).",
+  off_platform_routed: "is not ranked (reviews contributions off GitHub).",
+  "unrated: off_platform_routed": "is not ranked (reviews contributions off GitHub).",
+  insufficient_evidence: "is not ranked (measured evidence below the coverage floor).",
+};
+
+/** Summarize one entry from `/data/<sid>/repos-index.json` into the standard check() answer shape. */
+export function summarizeIndexEntry(entry, totalRated = null) {
+  const key = `${entry.owner}/${entry.name}`;
+  if (entry.status === "rated") {
+    const url = `${SITE}/projects/${entry.owner.toLowerCase()}/${entry.name.toLowerCase()}/`;
+    const medianReply = typeof entry.reply_h === "number" ? replyText(entry.reply_h) : null;
+    const noReplyPercent = typeof entry.no_reply_share === "number" ? Math.round(entry.no_reply_share * 100) : null;
+    const rankPart =
+      typeof entry.rank === "number" && typeof totalRated === "number"
+        ? `${key} ranks ${entry.rank.toLocaleString("en-US")} of ${totalRated.toLocaleString("en-US")}.`
+        : typeof entry.rank === "number"
+          ? `${key} ranks #${entry.rank.toLocaleString("en-US")}.`
+          : `${key} is ranked on Porchlamp.`;
+    const replyPart =
+      medianReply !== null && noReplyPercent !== null
+        ? ` Outside pull requests get a first human reply in a median of ${medianReply}; ${noReplyPercent}% got none within 14 days.`
+        : medianReply !== null
+          ? ` Outside pull requests get a first human reply in a median of ${medianReply}.`
+          : "";
+    return {
+      found: true,
+      inCorpus: true,
+      repo: key,
+      url,
+      status: "rated",
+      summary: `${rankPart}${replyPart}`,
+      medianReply,
+      noReplyPercent,
+      rank: typeof entry.rank === "number" ? entry.rank : null,
+      total: typeof totalRated === "number" ? totalRated : null,
+      firstTimerRank: typeof entry.first_timer_rank === "number" ? entry.first_timer_rank : null,
+      tier: entry.tier || null,
+      score: typeof entry.score === "number" ? entry.score : null,
+    };
+  }
+  const url = `${SITE}/?repo=${encodeURIComponent(key)}`;
+  const reason = entry.reason || entry.status || "unrated";
+  if (reason === "black_hole") {
+    const hasCounts = typeof entry.bh_counted === "number" && entry.bh_counted > 0 && typeof entry.bh_unanswered === "number";
+    const detailText = hasCounts
+      ? `: ${entry.bh_unanswered} of ${entry.bh_counted} outside pull requests got no human reply within 14 days.`
+      : ": most outside pull requests received no reply within 14 days.";
+    return {
+      found: true,
+      inCorpus: true,
+      repo: key,
+      url,
+      status: "black_hole",
+      summary: `${key} is excluded as a black hole${detailText}`,
+      medianReply: null,
+      noReplyPercent: hasCounts ? Math.round((entry.bh_unanswered / entry.bh_counted) * 100) : null,
+      rank: null,
+      total: null,
+    };
+  }
+  return {
+    found: true,
+    inCorpus: true,
+    repo: key,
+    url,
+    status: reason,
+    summary: `${key} ${NOT_RANKED_REASONS[reason] || `is tracked in Porchlamp (${reason}) and not ranked.`}`,
+    medianReply: null,
+    noReplyPercent: null,
+    rank: null,
+    total: null,
+  };
+}
+
+let cachedLatest = null;
+let cachedIndex = undefined;
+
+async function fetchLatestMeta() {
+  if (cachedLatest) return cachedLatest;
+  const latest = await fetch(`${SITE}/data/latest.json`);
+  if (latest.ok) {
+    const data = await latest.json();
+    if (data && data.snapshot_id) {
+      cachedLatest = data;
+      return cachedLatest;
+    }
+  }
+  return null;
+}
+
+async function lookupReposIndex(owner, name) {
+  const latest = await fetchLatestMeta();
+  const rel = latest?.paths?.repos_index;
+  if (!rel) return { checked: false, hit: null };
+  if (cachedIndex === undefined) {
+    const res = await fetch(`${SITE}${rel.startsWith("/") ? rel : `/${rel}`}`);
+    cachedIndex = res.ok ? await res.json() : null;
+  }
+  if (!cachedIndex || !cachedIndex.repos) return { checked: false, hit: null };
+  const entry = cachedIndex.repos[`${owner}/${name}`.toLowerCase()];
+  if (!entry) return { checked: true, hit: null };
+  const totalRated = typeof latest?.counts?.rated === "number" ? latest.counts.rated : null;
+  return { checked: true, hit: summarizeIndexEntry(entry, totalRated) };
+}
+
 function summarizeRecord(key, record) {
   const detail = record?.detail || {};
   const gate = detail.gate_reason || null;
@@ -77,17 +191,6 @@ function summarizeRecord(key, record) {
       total: null,
     };
   }
-  const reasons = {
-    archived: "is archived and not ranked.",
-    stale: "shows no recent human maintainer commits and is not ranked.",
-    unlicensed: "has no OSI open-source license on record and is not ranked.",
-    non_software: "is classified as non-software and not ranked.",
-    fork: "is a fork and excluded from the rankings.",
-    mirror: "is a mirror and excluded from the rankings.",
-    "unrated: no_external_workflow": "has too little outside pull-request workflow to rank.",
-    "unrated: off_platform_routed": "reviews contributions off GitHub and is not ranked.",
-    insufficient_evidence: "is unrated because measured evidence is below the coverage floor.",
-  };
   const label = gate || unrated || "unrated";
   return {
     found: true,
@@ -95,7 +198,7 @@ function summarizeRecord(key, record) {
     repo: key,
     url,
     status: label,
-    summary: `${key} ${reasons[label] || `is tracked in Porchlamp (${label}) and not ranked.`}`,
+    summary: `${key} ${NOT_RANKED_REASONS[label] || `is tracked in Porchlamp (${label}) and not ranked.`}`,
     medianReply: null,
     noReplyPercent: null,
     rank: null,
@@ -151,17 +254,22 @@ async function liveCheckGithub(owner, name) {
 }
 
 /**
- * What Porchlamp says about one project: reads its ranked/delisted page first, then checks the full 11k snapshot shard
- * for gated/black-hole/unrated repositories. Set `live: true` to fall back to public GitHub API when untracked.
+ * What Porchlamp says about one project: checks the compact `repos-index.json` first (covering all 11k tracked repos
+ * in one cached GET), falling back to its project page and shard file for snapshots without an index. Set `live: true`
+ * to fall back to public GitHub API when untracked.
  */
 export async function check(input, { live = false } = {}) {
   const repo = parseRepo(input);
   if (!repo) throw new Error(`"${input}" is not a project. Give it as owner/name, for example rust-lang/cargo.`);
+  const indexed = await lookupReposIndex(repo.owner, repo.name);
+  if (indexed.hit) return indexed.hit;
   const url = `${SITE}/projects/${repo.owner.toLowerCase()}/${repo.name.toLowerCase()}/`;
   const response = await fetch(url);
   if (response.status === 404) {
-    const shardHit = await lookupCorpusShard(repo.owner, repo.name);
-    if (shardHit) return shardHit;
+    if (!indexed.checked) {
+      const shardHit = await lookupCorpusShard(repo.owner, repo.name);
+      if (shardHit) return shardHit;
+    }
     if (live) {
       const liveHit = await liveCheckGithub(repo.owner, repo.name);
       if (liveHit) return liveHit;
@@ -189,11 +297,8 @@ export async function check(input, { live = false } = {}) {
 }
 
 export async function snapshotId() {
-  const latest = await fetch(`${SITE}/data/latest.json`);
-  if (latest.ok) {
-    const data = await latest.json();
-    if (data && data.snapshot_id) return data.snapshot_id;
-  }
+  const latest = await fetchLatestMeta();
+  if (latest && latest.snapshot_id) return latest.snapshot_id;
   const response = await fetch(`${SITE}/data-version.js`);
   if (!response.ok) throw new Error(`porchlamp.org answered ${response.status} for its data version`);
   const match = (await response.text()).match(/DATA_VERSION = "([^"]+)"/);

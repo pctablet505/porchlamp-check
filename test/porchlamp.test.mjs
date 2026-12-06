@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { bucketOf, check, checkText, find, findText, parseRepo, snapshotId } from "../src/porchlamp.mjs";
+import { bucketOf, check, checkText, find, findText, parseRepo, snapshotId, summarizeIndexEntry } from "../src/porchlamp.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -18,6 +18,35 @@ test("parseRepo takes the forms people paste and refuses the rest", () => {
 test("bucketOf matches static export FNV-1a + fmix32 sharding", () => {
   assert.match(bucketOf("rust-lang", "cargo"), /^[0-9a-f]{2}$/);
   assert.notEqual(bucketOf("owner1", "repo1"), bucketOf("owner2", "repo2"));
+});
+
+test("summarizeIndexEntry formats rated, black-hole, gated, and unrated entries cleanly", () => {
+  const rated = summarizeIndexEntry(
+    {
+      owner: "rust-lang", name: "cargo", status: "rated", rank: 42, score: 77.12, tier: "A",
+      first_timer_rank: 19, reply_h: 4.1, no_reply_share: 0.05,
+    },
+    4044,
+  );
+  assert.equal(rated.found, true);
+  assert.equal(rated.rank, 42);
+  assert.equal(rated.total, 4044);
+  assert.equal(rated.firstTimerRank, 19);
+  assert.equal(rated.medianReply, "4.1 hours");
+  assert.equal(rated.noReplyPercent, 5);
+  assert.equal(rated.url, "https://porchlamp.org/projects/rust-lang/cargo/");
+  assert.match(rated.summary, /rust-lang\/cargo ranks 42 of 4,044/);
+
+  const hole = summarizeIndexEntry({
+    owner: "org", name: "quiet", status: "gated", reason: "black_hole", bh_unanswered: 18, bh_counted: 20,
+  });
+  assert.equal(hole.status, "black_hole");
+  assert.equal(hole.noReplyPercent, 90);
+  assert.match(hole.summary, /18 of 20 outside pull requests/);
+
+  const routed = summarizeIndexEntry({ owner: "org", name: "ml", status: "unrated", reason: "off_platform_routed" });
+  assert.equal(routed.status, "off_platform_routed");
+  assert.match(routed.summary, /off GitHub/);
 });
 
 test("snapshotId resolves active snapshot", async () => {
