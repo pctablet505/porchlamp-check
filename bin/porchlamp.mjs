@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { check, checkText, find, findText, LANGUAGE_NAMES } from "../src/porchlamp.mjs";
 
-const USAGE = `Will this open source project answer your pull request?
+const USAGE = `porchlamp: check how an open-source project answers outside pull requests.
 
   porchlamp <owner/name> [--live]        what happens to strangers' pull requests there
                                          (--live falls back to public GitHub API when untracked)

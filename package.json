@@ -1,7 +1,7 @@
 {
   "name": "porchlamp",
   "version": "0.2.0",
-  "description": "Will this open source project answer your pull request? CLI and MCP server for checking repository PR responsiveness across 11,000 projects.",
+  "description": "Check how fast an open-source project replies to outside pull requests. CLI and MCP server for Porchlamp's 11,000-project snapshot.",
   "type": "module",
   "license": "Apache-2.0",
   "homepage": "https://porchlamp.org/",
