@@ -3,7 +3,7 @@
   "name": "io.github.pctablet505/porchlamp",
   "title": "Porchlamp",
   "description": "Check pull request reply speed, black-hole status, and newcomer fit across 11,000 OSS projects.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "repository": {
     "url": "https://github.com/pctablet505/porchlamp-check",
     "source": "github"
@@ -12,7 +12,7 @@
     {
       "registryType": "npm",
       "identifier": "porchlamp",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "transport": {
         "type": "stdio"
       }
