@@ -1,4 +1,7 @@
 // Reads Porchlamp's public, static files (and optionally GitHub's public API only when `live: true`).
+import { readFileSync } from "node:fs";
+
+export const PACKAGE_VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 export const SITE = "https://porchlamp.org";
 const BUCKETS = 256;
 
@@ -218,7 +221,7 @@ async function lookupCorpusShard(owner, name) {
 }
 
 async function liveCheckGithub(owner, name) {
-  const headers = { Accept: "application/vnd.github+json", "User-Agent": "porchlamp-cli/0.2" };
+  const headers = { Accept: "application/vnd.github+json", "User-Agent": `porchlamp-cli/${PACKAGE_VERSION}` };
   const repoRes = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`, { headers });
   if (repoRes.status === 404) return null;
   if (!repoRes.ok) throw new Error(`GitHub API answered ${repoRes.status} for ${owner}/${name}`);

@@ -1,12 +1,15 @@
 // Real calls to porchlamp.org, no mocks: these tests fail if the public files stop answering the way the tools expect.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { bucketOf, check, checkText, find, findText, parseRepo, snapshotId, summarizeIndexEntry } from "../src/porchlamp.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
+const PKG = JSON.parse(readFileSync(join(HERE, "..", "package.json"), "utf8"));
+const SERVER_JSON = JSON.parse(readFileSync(join(HERE, "..", "server.json"), "utf8"));
 
 test("parseRepo takes the forms people paste and refuses the rest", () => {
   for (const form of ["rust-lang/cargo", "https://github.com/rust-lang/cargo", "github.com/rust-lang/cargo/pulls", "git@github.com:rust-lang/cargo.git", "https://github.com/rust-lang/cargo/"]) {
@@ -80,8 +83,8 @@ test("check says so for a project not in the corpus", async () => {
   assert.match(checkText(answer), /has no record for zzz-not-a-project\/nothing-here/);
 });
 
-test("check reads a project no longer ranked without inventing numbers", async () => {
-  const answer = await check("bee-san/ciphey");
+test("check reads a tracked unranked project without inventing numbers", async () => {
+  const answer = await check("torvalds/linux");
   assert.equal(answer.found, true);
   assert.equal(answer.rank, null);
   assert.equal(answer.medianReply, null);
@@ -107,7 +110,8 @@ test("find keeps to the language asked for", async () => {
   const [rust, python, all] = await Promise.all([find({ language: "rust", limit: 20 }), find({ language: "python", limit: 20 }), find({ limit: 20 })]);
   const names = (answer) => answer.projects.map((p) => p.repo);
   assert.deepEqual(names(rust).filter((name) => names(python).includes(name)), [], "no project is on both lists");
-  assert.ok(names(rust).includes("servo/rust-smallvec"), "a known Rust project");
+  assert.equal(rust.projects.length, 20);
+  assert.ok(names(rust).some((name) => name.startsWith("rust-lang/")), "at least one rust-lang project in top 20 Rust");
   assert.notDeepEqual(names(all), names(rust));
 });
 
@@ -143,6 +147,9 @@ test("the MCP server starts up, lists its tools and answers through them", async
     { id: 5, method: "tools/call", params: { name: "check_project", arguments: { repo: "cargo" } } },
   ]);
   assert.equal(init.result.serverInfo.name, "porchlamp");
+  assert.equal(init.result.serverInfo.version, PKG.version);
+  assert.equal(SERVER_JSON.version, PKG.version);
+  assert.equal(SERVER_JSON.packages[0].version, PKG.version);
   assert.deepEqual(list.result.tools.map((t) => t.name), ["check_project", "find_projects"]);
   assert.match(called.result.content[0].text, /rust-lang\/cargo ranks/);
   assert.match(listed.result.content[0].text, /rust projects for beginners/);

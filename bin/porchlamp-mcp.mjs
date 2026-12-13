@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // An MCP server over stdio, with no dependencies: lets an AI assistant ask Porchlamp about a project.
 import { createInterface } from "node:readline";
-import { check, checkText, find, findText } from "../src/porchlamp.mjs";
+import { check, checkText, find, findText, PACKAGE_VERSION } from "../src/porchlamp.mjs";
 
 const TOOLS = [
   {
@@ -50,7 +50,7 @@ async function handle({ id, method, params }) {
       result: {
         protocolVersion: params?.protocolVersion ?? "2025-06-18",
         capabilities: { tools: {} },
-        serverInfo: { name: "porchlamp", version: "0.2.0" },
+        serverInfo: { name: "porchlamp", version: PACKAGE_VERSION },
       },
     });
   } else if (method === "ping") {
