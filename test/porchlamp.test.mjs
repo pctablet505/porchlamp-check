@@ -110,7 +110,8 @@ test("find keeps to the language asked for", async () => {
   const [rust, python, all] = await Promise.all([find({ language: "rust", limit: 20 }), find({ language: "python", limit: 20 }), find({ limit: 20 })]);
   const names = (answer) => answer.projects.map((p) => p.repo);
   assert.deepEqual(names(rust).filter((name) => names(python).includes(name)), [], "no project is on both lists");
-  assert.ok(names(rust).includes("servo/rust-smallvec"), "a known Rust project");
+  assert.equal(rust.projects.length, 20);
+  assert.ok(names(rust).some((name) => name.startsWith("rust-lang/")), "at least one rust-lang project in top 20 Rust");
   assert.notDeepEqual(names(all), names(rust));
 });
 
